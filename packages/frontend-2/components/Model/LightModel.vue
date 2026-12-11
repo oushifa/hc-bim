@@ -303,12 +303,23 @@
                     {{ model.versions }}
                   </td>
                   <td class="px-4 py-3 text-right relative">
-                    <button
-                      class="text-gray-400 hover:text-gray-600 p-1 action-menu-trigger"
-                      @click.stop="toggleActionMenu(model, $event)"
-                    >
-                      <EllipsisHorizontalIcon class="h-4 w-4" />
-                    </button>
+                    <div class="inline-flex items-center justify-end gap-1.5">
+                      <button
+                        type="button"
+                        title="查看校验报告"
+                        class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#00b4b6] hover:bg-[#e6f7f8] rounded transition-colors whitespace-nowrap"
+                        @click.stop="openValidationReport(model)"
+                      >
+                        <DocumentChartBarIcon class="h-4 w-4" />
+                        <span>查看报告</span>
+                      </button>
+                      <button
+                        class="text-gray-400 hover:text-gray-600 p-1 action-menu-trigger"
+                        @click.stop="toggleActionMenu(model, $event)"
+                      >
+                        <EllipsisHorizontalIcon class="h-4 w-4" />
+                      </button>
+                    </div>
                     <Teleport to="body">
                       <Transition name="fade-in">
                         <div
@@ -316,6 +327,13 @@
                           :style="actionMenuStyle"
                           class="fixed w-40 bg-white rounded-xl shadow-xl border border-gray-100 py-1 z-[1000] overflow-hidden text-left action-menu-portal"
                         >
+                          <button
+                            class="menu-item"
+                            @click.stop="openValidationReport(model)"
+                          >
+                            <DocumentChartBarIcon class="w-3.5 h-3.5" />
+                            <span>查看报告</span>
+                          </button>
                           <button
                             class="menu-item"
                             @click.stop="downloadModelSource(model)"
@@ -476,6 +494,13 @@
       :model-id="selectedUploadModel.id"
       title="选择要下载的版本"
       :use-auth-download="true"
+    />
+    <ValidationReportModal
+      v-if="selectedValidationModel"
+      v-model:open="validationReportDialogOpen"
+      :project-id="selectedValidationModel.projectId"
+      :model-id="selectedValidationModel.id"
+      :model-name="selectedValidationModel.title"
     />
     <CommonConfirmDialog
       v-model:open="showBatchUploadConfirm"
@@ -744,12 +769,14 @@ import {
   TrashIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  DocumentChartBarIcon,
   ExclamationCircleIcon,
   XMarkIcon,
   CalendarIcon,
   LinkIcon
 } from '@heroicons/vue/24/outline'
 import UploadsDialog from '~~/components/project/page/models/UploadsDialog.vue'
+import ValidationReportModal from '~~/components/Model/ValidationReportModal.vue'
 import {
   GetModelUploadsDocument,
   type GetModelUploadsQuery
@@ -817,6 +844,14 @@ const sourceFilter = ref('all')
 const memberOpen = ref(false)
 const sourceOpen = ref(false)
 const activeActionMenu = ref<string | null>(null)
+const validationReportDialogOpen = ref(false)
+const selectedValidationModel = ref<Model | null>(null)
+
+const openValidationReport = (model: Model) => {
+  activeActionMenu.value = null
+  selectedValidationModel.value = model
+  validationReportDialogOpen.value = true
+}
 const models = ref<Model[]>([])
 const loading = ref(false)
 const error = ref<string | null>(null)

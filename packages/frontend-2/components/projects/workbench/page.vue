@@ -338,6 +338,15 @@
                     </span>
                   </div>
                   <div class="flex items-center space-x-3 text-gray-500">
+                    <button
+                      type="button"
+                      title="查看校验报告"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium text-[#00b4b6] hover:bg-[#e6f7f8] transition-colors"
+                      @click.stop="openValidationReport(model)"
+                    >
+                      <DocumentChartBarIcon class="h-3.5 w-3.5" />
+                      <span>查看报告</span>
+                    </button>
                     <div class="flex items-center space-x-1" title="评论">
                       <ChatBubbleLeftIcon class="h-3.5 w-3.5" />
                       <span class="text-xs">{{ model.commentCount }}</span>
@@ -458,6 +467,15 @@
                           @click.stop="downloadModelSource(model)"
                         >
                           <ArrowDownTrayIcon class="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          title="查看校验报告"
+                          class="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium text-[#00b4b6] hover:bg-[#e6f7f8] rounded transition-colors whitespace-nowrap"
+                          @click.stop="openValidationReport(model)"
+                        >
+                          <DocumentChartBarIcon class="h-4 w-4" />
+                          <span>查看报告</span>
                         </button>
                         <button
                           v-if="canDeleteModel(model)"
@@ -635,6 +653,13 @@
       :use-auth-download="true"
       @downloaded="onUploadDownloaded"
     />
+    <ValidationReportModal
+      v-if="selectedValidationModel"
+      v-model:open="validationReportDialogOpen"
+      :project-id="props.projectId"
+      :model-id="selectedValidationModel.id"
+      :model-name="selectedValidationModel.name"
+    />
 
     <!-- Delete Directory Confirm Modal -->
     <div
@@ -763,6 +788,7 @@ import {
   ArrowDownTrayIcon,
   ChevronDownIcon,
   ChevronRightIcon,
+  DocumentChartBarIcon,
   FolderIcon,
   TrashIcon
 } from '@heroicons/vue/24/outline'
@@ -785,6 +811,7 @@ import type { FileAreaUploadingPayload } from '~/lib/form/helpers/fileUpload'
 import { gql } from 'graphql-tag'
 import DeleteDialog from '~/components/project/page/models/card/DeleteDialog.vue'
 import UploadsDialog from '~/components/project/page/models/UploadsDialog.vue'
+import ValidationReportModal from '~/components/Model/ValidationReportModal.vue'
 import ImportDialog from '~/components/projects/workbench/ImportDialog.vue'
 import DrawingsTab from '~/components/projects/workbench/DrawingsTab.vue'
 import ProjectCardImportFileArea from '~/components/project/CardImportFileArea.vue'
@@ -872,6 +899,13 @@ const searchQuery = ref('')
 const showImportModal = ref(false)
 const showDirModal = ref(false)
 const dirModalParentId = ref<string | null>(null)
+const validationReportDialogOpen = ref(false)
+const selectedValidationModel = ref<ModelListItem | null>(null)
+
+const openValidationReport = (model: ModelListItem) => {
+  selectedValidationModel.value = model
+  validationReportDialogOpen.value = true
+}
 const newDirName = ref('')
 const infiniteLoaderId = ref('')
 const loadCacheBuster = ref(0)
