@@ -92,3 +92,4 @@ packages/*/.tshy/
 # Local dev plans (superpowers)
 /docs/
 logs/
+/downloaded_models
