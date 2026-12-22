@@ -69,21 +69,6 @@
                 </option>
               </select>
 
-              <!-- Discipline selector for re-run -->
-              <select
-                v-model="selectedDiscipline"
-                aria-label="声明专业"
-                class="h-9 px-2.5 text-xs border border-gray-200 rounded-lg bg-white text-gray-700 focus:outline-none focus:border-[#00b4b6]"
-              >
-                <option
-                  v-for="opt in disciplineOptions"
-                  :key="opt.value"
-                  :value="opt.value"
-                >
-                  专业：{{ opt.label }}
-                </option>
-              </select>
-
               <!-- Re-run Validation -->
               <button
                 type="button"
@@ -97,30 +82,17 @@
                 <span>{{ generating ? '校验中...' : '重新校验' }}</span>
               </button>
 
-              <!-- Download Report (Word .docx) -->
+              <!-- Download Report (bundle .zip = docx + 2 csvs) -->
               <button
                 type="button"
                 :disabled="!canDownload || downloadingArtifact !== null"
                 class="h-9 px-3.5 rounded-lg bg-[#00b4b6] hover:bg-[#009fa1] text-white text-xs font-medium inline-flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                @click="handleDownload('docx')"
-              >
-                <ArrowDownTrayIcon class="w-4 h-4" />
-                <span>
-                  {{ downloadingArtifact === 'docx' ? '下载中...' : '下载报告' }}
-                </span>
-              </button>
-
-              <!-- Download Full Bundle (.zip = docx + 2 csvs) -->
-              <button
-                type="button"
-                :disabled="!canDownload || downloadingArtifact !== null"
-                class="h-9 px-3 rounded-lg border border-[#00b4b6] bg-[#e6f7f8] hover:bg-[#d2f1f2] text-[#008e90] text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 title="打包下载 Word 主报告 + 附件 1 + 附件 2 (ZIP)"
                 @click="handleDownload('bundle')"
               >
-                <ArchiveBoxArrowDownIcon class="w-4 h-4" />
+                <ArrowDownTrayIcon class="w-4 h-4" />
                 <span>
-                  {{ downloadingArtifact === 'bundle' ? '打包中...' : '完整包 (.zip)' }}
+                  {{ downloadingArtifact === 'bundle' ? '打包中...' : '下载报告' }}
                 </span>
               </button>
 
@@ -155,24 +127,6 @@
                 @click="scrollToSection(tab.id)"
               >
                 {{ tab.label }}
-              </button>
-            </div>
-            <div class="flex items-center gap-2 text-xs shrink-0">
-              <button
-                type="button"
-                :disabled="downloadingArtifact !== null"
-                class="px-2.5 py-1 rounded border border-gray-200 hover:border-[#00b4b6] hover:text-[#00b4b6] text-gray-600 transition-colors"
-                @click="handleDownload('data-csv')"
-              >
-                附件 1 明细 ({{ summary.attachments.dataIssueCount }})
-              </button>
-              <button
-                type="button"
-                :disabled="downloadingArtifact !== null"
-                class="px-2.5 py-1 rounded border border-gray-200 hover:border-[#00b4b6] hover:text-[#00b4b6] text-gray-600 transition-colors"
-                @click="handleDownload('spatial-csv')"
-              >
-                附件 2 明细 ({{ summary.attachments.spatialIssueCount }})
               </button>
             </div>
           </div>
@@ -304,7 +258,7 @@
                     :class="[
                       'text-2xl font-bold mt-1',
                       summary.attachments.dataIssueCount > 0
-                        ? 'text-red-600'
+                        ? 'text-amber-700'
                         : 'text-emerald-600'
                     ]"
                   >
@@ -336,7 +290,7 @@
                     {{ summary.metadata.domainSystemLevelDisplay }}
                   </div>
                   <div class="text-[11px] text-gray-400 mt-0.5">
-                    格式：{{ summary.metadata.fileFormatDisplay }}
+                    格式：{{ sanitizePlatformText(summary.metadata.fileFormatDisplay) }}
                   </div>
                 </div>
               </div>
@@ -364,7 +318,7 @@
                             文件格式 / 大小
                           </td>
                           <td class="px-4 py-2.5 text-gray-800">
-                            {{ summary.metadata.fileFormatDisplay }}
+                            {{ sanitizePlatformText(summary.metadata.fileFormatDisplay) }}
                           </td>
                         </tr>
                         <tr>
@@ -429,7 +383,7 @@
                             平台与转换引擎信息
                           </td>
                           <td class="px-4 py-2.5 text-gray-800">
-                            {{ summary.metadata.platformInfoDisplay }}
+                            {{ sanitizePlatformText(summary.metadata.platformInfoDisplay) }}
                           </td>
                           <td class="px-4 py-2.5 bg-gray-50 text-gray-500 font-medium">
                             校验规则类型
@@ -466,11 +420,11 @@
                       </thead>
                       <tbody class="divide-y divide-gray-100 text-gray-700">
                         <tr
-                          v-for="row in summary.overview.rows"
+                          v-for="(row, idx) in summary.overview.rows"
                           :key="row.seq"
                           class="hover:bg-gray-50/70"
                         >
-                          <td class="px-3 py-2.5">{{ row.seq }}</td>
+                          <td class="px-3 py-2.5">{{ idx + 1 }}</td>
                           <td class="px-3 py-2.5">{{ row.module }}</td>
                           <td class="px-3 py-2.5 font-medium text-gray-900">
                             {{ row.checkName }}
@@ -520,9 +474,28 @@
                 <!-- 1.3 Reconciliation Table -->
                 <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
                   <div
-                    class="px-5 py-3 bg-[#f8f9fa] border-b border-gray-200 font-semibold text-sm text-gray-800"
+                    class="px-5 py-3 bg-[#f8f9fa] border-b border-gray-200 font-semibold text-sm text-gray-800 flex flex-wrap items-center justify-between gap-2"
                   >
-                    1.3 导入前（源文件解析）与转换后（平台入库）数量对账
+                    <span>1.3 导入前（源文件解析）与转换后（平台入库）数量对账</span>
+                    <div class="flex items-center gap-2 font-normal text-xs">
+                      <span
+                        v-if="sourceCountsOriginLabel"
+                        class="inline-flex px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200"
+                      >
+                        数据来源：{{ sourceCountsOriginLabel }}
+                      </span>
+                      <span
+                        v-if="
+                          typeof summary.reconciliation.excludedSourceAuxiliaryCount ===
+                            'number' &&
+                          summary.reconciliation.excludedSourceAuxiliaryCount > 0
+                        "
+                        class="text-gray-500"
+                      >
+                        （源端已排除非实体辅助类别
+                        {{ summary.reconciliation.excludedSourceAuxiliaryCount }} 个）
+                      </span>
+                    </div>
                   </div>
                   <div class="overflow-x-auto">
                     <table class="w-full text-xs text-left border-collapse">
@@ -608,6 +581,69 @@
                       </tbody>
                     </table>
                   </div>
+                  <div
+                    v-if="
+                      summary.reconciliation.sourceCategoryCounts !== undefined &&
+                      summary.reconciliation.sourceCategoryCounts !== null
+                    "
+                    class="border-t border-gray-200 px-5 py-3 bg-gray-50/40"
+                  >
+                    <button
+                      type="button"
+                      class="flex items-center justify-between w-full text-left text-xs font-medium text-gray-700 hover:text-gray-900"
+                      @click="showSourceCategoryDetail = !showSourceCategoryDetail"
+                    >
+                      <span>
+                        源端原始类别明细（共 {{ sourceCategoryRows.length }} 项）
+                      </span>
+                      <span class="text-gray-500">
+                        {{ showSourceCategoryDetail ? '收起' : '展开' }}
+                      </span>
+                    </button>
+                    <div v-if="showSourceCategoryDetail" class="mt-3">
+                      <p
+                        v-if="sourceCategoryRows.length === 0"
+                        class="text-xs text-gray-500 py-2"
+                      >
+                        统计已完成，没有可计数实例（{}）。
+                      </p>
+                      <div
+                        v-else
+                        class="overflow-x-auto max-h-72 overflow-y-auto border border-gray-200 rounded-lg bg-white"
+                      >
+                        <table class="w-full text-xs text-left border-collapse">
+                          <thead
+                            class="sticky top-0 bg-gray-50 text-gray-500 border-b border-gray-200"
+                          >
+                            <tr>
+                              <th class="px-3 py-2 font-medium">分组</th>
+                              <th class="px-3 py-2 font-medium">中文名称</th>
+                              <th class="px-3 py-2 font-medium">原始键</th>
+                              <th class="px-3 py-2 font-medium text-right">数量</th>
+                            </tr>
+                          </thead>
+                          <tbody class="divide-y divide-gray-100 text-gray-700">
+                            <tr
+                              v-for="cat in sourceCategoryRows"
+                              :key="cat.key"
+                              class="hover:bg-gray-50/70"
+                            >
+                              <td class="px-3 py-1.5 text-gray-500">{{ cat.group }}</td>
+                              <td class="px-3 py-1.5 font-medium text-gray-900">
+                                {{ cat.label }}
+                              </td>
+                              <td class="px-3 py-1.5 font-mono text-gray-500">
+                                {{ cat.key }}
+                              </td>
+                              <td class="px-3 py-1.5 text-right font-mono">
+                                {{ cat.count }}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </section>
 
@@ -648,7 +684,7 @@
                               :class="[
                                 'inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium',
                                 meta.level === '必检报错'
-                                  ? 'bg-red-50 text-red-700'
+                                  ? 'bg-slate-100 text-slate-700 border border-slate-200'
                                   : meta.level === '提示项'
                                     ? 'bg-amber-50 text-amber-700'
                                     : 'bg-gray-100 text-gray-600'
@@ -666,7 +702,7 @@
                               'px-3 py-2.5 text-right font-mono font-medium',
                               (summary.dataSummary.rows[meta.key]?.issueCount ?? 0) > 0 &&
                               meta.level === '必检报错'
-                                ? 'text-red-600'
+                                ? 'text-slate-800'
                                 : 'text-gray-700'
                             ]"
                           >
@@ -787,7 +823,7 @@
                             :class="[
                               'px-3 py-2.5 text-right font-mono',
                               row.faultDisciplines.includes(dk)
-                                ? 'bg-[#FDECEC] text-[#B42318] font-bold'
+                                ? 'bg-amber-50 text-amber-800 font-semibold'
                                 : ''
                             ]"
                           >
@@ -804,7 +840,7 @@
                             :class="[
                               'px-3 py-2.5',
                               row.faultDisciplines.length > 0
-                                ? 'text-red-600 font-medium'
+                                ? 'text-amber-700 font-medium'
                                 : 'text-emerald-700'
                             ]"
                           >
@@ -891,7 +927,7 @@
                               :class="[
                                 'inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium',
                                 meta.level.includes('报错')
-                                  ? 'bg-red-50 text-red-700'
+                                  ? 'bg-slate-100 text-slate-700 border border-slate-200'
                                   : 'bg-amber-50 text-amber-700'
                               ]"
                             >
@@ -929,79 +965,6 @@
                   </div>
                 </div>
               </section>
-
-              <!-- Section 4: Attachments -->
-              <section id="mv-sec-attachments">
-                <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div
-                    class="px-5 py-3 bg-[#f8f9fa] border-b border-gray-200 font-semibold text-sm text-gray-800"
-                  >
-                    4.1 随附全量明细文件清单（UTF-8 BOM）
-                  </div>
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-xs text-left border-collapse">
-                      <thead>
-                        <tr class="bg-gray-50 text-gray-500 border-b border-gray-200">
-                          <th class="px-3 py-2.5 font-medium">附件</th>
-                          <th class="px-3 py-2.5 font-medium">标准文件名</th>
-                          <th class="px-3 py-2.5 font-medium text-right">记录条数</th>
-                          <th class="px-3 py-2.5 font-medium">覆盖范围</th>
-                          <th class="px-3 py-2.5 font-medium">标准定位路径格式</th>
-                          <th class="px-3 py-2.5 font-medium text-right">操作</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-gray-100 text-gray-700">
-                        <tr>
-                          <td class="px-3 py-2.5 font-medium">附件 1</td>
-                          <td class="px-3 py-2.5 font-mono">
-                            附件1_构件数据一致性问题明细.csv
-                          </td>
-                          <td class="px-3 py-2.5 text-right font-mono">
-                            {{ summary.attachments.dataIssueCount }} 条
-                          </td>
-                          <td class="px-3 py-2.5">2.1～2.4 全量问题</td>
-                          <td class="px-3 py-2.5 text-gray-500">
-                            专业 / 系统 / 楼层 / 类别 / 类型 / ElementId
-                          </td>
-                          <td class="px-3 py-2.5 text-right">
-                            <button
-                              type="button"
-                              :disabled="downloadingArtifact !== null"
-                              class="text-[#00b4b6] hover:underline font-medium"
-                              @click="handleDownload('data-csv')"
-                            >
-                              下载 CSV
-                            </button>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td class="px-3 py-2.5 font-medium">附件 2</td>
-                          <td class="px-3 py-2.5 font-mono">
-                            附件2_构件空间关系问题明细.csv
-                          </td>
-                          <td class="px-3 py-2.5 text-right font-mono">
-                            {{ summary.attachments.spatialIssueCount }} 条
-                          </td>
-                          <td class="px-3 py-2.5">3.1～3.3 全量问题</td>
-                          <td class="px-3 py-2.5 text-gray-500">
-                            专业 / 系统 / 楼层 / 类别 / 类型 / ElementId
-                          </td>
-                          <td class="px-3 py-2.5 text-right">
-                            <button
-                              type="button"
-                              :disabled="downloadingArtifact !== null"
-                              class="text-[#00b4b6] hover:underline font-medium"
-                              @click="handleDownload('spatial-csv')"
-                            >
-                              下载 CSV
-                            </button>
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </section>
             </div>
           </div>
         </div>
@@ -1013,7 +976,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
-  ArchiveBoxArrowDownIcon,
   ArrowDownTrayIcon,
   ArrowPathIcon,
   DocumentChartBarIcon,
@@ -1032,6 +994,7 @@ import {
   type ValidationReportStatus,
   type ValidationReportSummary
 } from '~/lib/projects/composables/modelValidation'
+import { formatSourceCategoryRows } from '~/lib/projects/rvtCategoryLabels'
 
 const props = defineProps<{
   open: boolean
@@ -1074,24 +1037,10 @@ const orderedDisciplineKeys: ValidationDisciplineKey[] = [
   'generic'
 ]
 
-const disciplineOptions: Array<{
-  value: ValidationDeclaredDiscipline
-  label: string
-}> = [
-  { value: 'auto', label: '自动识别' },
-  { value: 'integrated', label: '综合合模' },
-  { value: 'architecture', label: '建筑' },
-  { value: 'structure', label: '结构' },
-  { value: 'water', label: '水系统' },
-  { value: 'hvac', label: '暖通' },
-  { value: 'electrical', label: '电气' }
-]
-
 const sectionNavs = [
   { id: 'mv-sec-overview', label: '1. 总览与对账' },
   { id: 'mv-sec-data', label: '2. 数据一致性' },
-  { id: 'mv-sec-spatial', label: '3. 空间关系' },
-  { id: 'mv-sec-attachments', label: '4. 附件清单' }
+  { id: 'mv-sec-spatial', label: '3. 空间关系' }
 ]
 
 const reconDisciplineLabel: Record<ValidationDisciplineKey, string> = {
@@ -1102,6 +1051,28 @@ const reconDisciplineLabel: Record<ValidationDisciplineKey, string> = {
   electrical: '电气（桥架、线管、电气设备、照明/电气装置）',
   generic: '未归类 / 常规模型（Generic Model）'
 }
+
+const showSourceCategoryDetail = ref(false)
+
+const sourceCountsOriginLabel = computed(() => {
+  const origin = summary.value?.reconciliation.sourceCountsOrigin
+  switch (origin) {
+    case 'rvt_worker':
+      return 'Revit Worker 统计'
+    case 'ifc_local_parse':
+      return 'IFC 源文件本地解析'
+    case 'worker_reported':
+      return '转换服务上报'
+    case 'manual':
+      return '人工提供'
+    default:
+      return ''
+  }
+})
+
+const sourceCategoryRows = computed(() =>
+  formatSourceCategoryRows(summary.value?.reconciliation.sourceCategoryCounts)
+)
 
 const shortDisciplineLabel: Record<ValidationDisciplineKey, string> = {
   architecture: '建筑',
@@ -1462,14 +1433,21 @@ const statusBadgeClass = (
   return 'bg-amber-50 text-amber-700'
 }
 
+const sanitizePlatformText = (text: string | null | undefined): string => {
+  if (!text) return ''
+  return text.replace(/speckle(\s+server)?/gi, 'SRJ BIM')
+}
+
 const pillClassByText = (text: string) => {
   if (text === '通过' || text === '匹配' || text === '无') {
     return 'bg-emerald-50 text-emerald-700'
   }
-  if (text.includes('有问题') || text.includes('有差异') || text.includes('混入')) {
-    return 'bg-red-50 text-red-700'
+  if (text.includes('混入')) {
+    return 'bg-blue-50 text-blue-700'
   }
   if (
+    text.includes('有问题') ||
+    text.includes('有差异') ||
     text.includes('有提示') ||
     text.includes('待核查') ||
     text.includes('未提供') ||

@@ -393,6 +393,54 @@ const startProjectionLoop = () => {
   tick()
 }
 
+const getMatchedSpeckleDistance = (cc: CameraController, fallbackDistance: number) => {
+  const minDistance = 0.01
+  const safeFallback = Math.max(fallbackDistance, minDistance)
+  const cadState = cadViewerRef.value?.getCameraState()
+  if (!cadState) return safeFallback
+
+  const cadPos = new Vector3(
+    cadState.position.x,
+    cadState.position.y,
+    cadState.position.z
+  )
+  const cadTarget = new Vector3(cadState.target.x, cadState.target.y, cadState.target.z)
+  const cadDistance = cadPos.distanceTo(cadTarget)
+  const cadFov = cadState.fov ?? 45
+  const cadZoom = cadState.projection === 'orthographic' ? cadState.zoom || 1 : 1
+  const scale = Math.abs(props.offset.scale || 1)
+  const speckleFov = cc.fieldOfView
+
+  if (
+    !Number.isFinite(cadDistance) ||
+    cadDistance <= 0 ||
+    !Number.isFinite(cadFov) ||
+    cadFov <= 0 ||
+    cadFov >= 180 ||
+    !Number.isFinite(cadZoom) ||
+    cadZoom <= 0 ||
+    !Number.isFinite(scale) ||
+    scale <= 0 ||
+    !Number.isFinite(speckleFov) ||
+    speckleFov <= 0 ||
+    speckleFov >= 180
+  ) {
+    return safeFallback
+  }
+
+  const cadVisibleHeight =
+    (2 * cadDistance * Math.tan((cadFov * Math.PI) / 360)) / cadZoom
+  const speckleVisibleHeight = cadVisibleHeight * scale
+  const matchedDistance =
+    speckleVisibleHeight / (2 * Math.tan((speckleFov * Math.PI) / 360))
+
+  if (!Number.isFinite(matchedDistance) || matchedDistance <= 0) {
+    return safeFallback
+  }
+
+  return Math.max(matchedDistance, minDistance)
+}
+
 const focusSpeckleAtPoint = (point: { x: number; y: number; z: number }) => {
   const cc = getCameraController()
   if (!cc) return
@@ -405,7 +453,7 @@ const focusSpeckleAtPoint = (point: { x: number; y: number; z: number }) => {
     currentDistance > Number.EPSILON
       ? delta.clone().normalize()
       : new Vector3(1, 1, 1).normalize()
-  const focusDistance = Math.max(currentDistance * 0.35, 0.01)
+  const focusDistance = getMatchedSpeckleDistance(cc, currentDistance)
   const nextTarget = new Vector3(point.x, point.y, point.z)
   const nextPosition = nextTarget.clone().add(direction.multiplyScalar(focusDistance))
 

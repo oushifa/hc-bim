@@ -101,6 +101,14 @@ export type ValidationReportSummary = {
   }
   reconciliation: {
     hasSourceCounts: boolean
+    sourceCountsOrigin?:
+      | 'rvt_worker'
+      | 'worker_reported'
+      | 'ifc_local_parse'
+      | 'manual'
+      | null
+    sourceCategoryCounts?: Record<string, number> | null
+    excludedSourceAuxiliaryCount?: number | null
     rows: ValidationReconciliationRow[]
     totalSourceCount: number | null
     totalPlatformCount: number

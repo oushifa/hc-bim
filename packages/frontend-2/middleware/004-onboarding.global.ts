@@ -22,7 +22,8 @@ import { useMiddlewareQueryFetchPolicy } from '~/lib/core/composables/navigation
 export default defineParallelizedNuxtRouteMiddleware(async (to, from) => {
   const isAuthPage = to.path.startsWith('/authn/')
   const isSSOPath = to.path.includes('/sso/')
-  if (isAuthPage || isSSOPath) return
+  const isPublicStatusPage = to.path === '/service-status'
+  if (isAuthPage || isSSOPath || isPublicStatusPage) return
 
   const client = useApolloClientFromNuxt()
   const fetchPolicy = useMiddlewareQueryFetchPolicy()

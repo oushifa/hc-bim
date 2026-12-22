@@ -7,7 +7,7 @@ export default defineParallelizedNuxtRouteMiddleware((to) => {
 
     // Check if the route is not an possible embedded route
     // If not add the header to prevent click highjacking
-    if (to.name !== 'model-viewer') {
+    if (to.name !== 'model-viewer' && to.path !== '/service-status') {
       ssrContext.event.node.res.setHeader(
         'Content-Security-Policy',
         "frame-ancestors 'none'"

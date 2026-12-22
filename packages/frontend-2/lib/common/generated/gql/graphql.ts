@@ -2025,6 +2025,8 @@ export type FileImportResultInput = {
   parseDurationSeconds: Scalars['Float']['input'];
   /** Parser used for import */
   parser: Scalars['String']['input'];
+  /** Optional source-file element counts by discipline for validation reconciliation */
+  sourceCounts?: InputMaybe<Scalars['JSONObject']['input']>;
   /** Version associated if applicable */
   versionId?: InputMaybe<Scalars['String']['input']>;
 };
@@ -6542,6 +6544,7 @@ export type Version = {
   assetName?: Maybe<Scalars['String']['output']>;
   authorUser?: Maybe<LimitedUser>;
   automationsStatus?: Maybe<TriggeredAutomationsStatus>;
+  categoryCounts?: Maybe<Scalars['JSONObject']['output']>;
   /** All comment threads in this version */
   commentThreads: CommentCollection;
   createdAt: Scalars['DateTime']['output'];
@@ -13109,6 +13112,7 @@ export type VersionFieldArgs = {
   assetName: {},
   authorUser: {},
   automationsStatus: {},
+  categoryCounts: {},
   commentThreads: VersionCommentThreadsArgs,
   createdAt: {},
   gendoAIRender: VersionGendoAiRenderArgs,

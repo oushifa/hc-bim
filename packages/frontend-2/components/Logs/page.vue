@@ -5,7 +5,6 @@
       <!-- <ClipboardDocumentListIcon class="h-5 w-5 text-[#00b4b6]" /> -->
       <h2 class="text-heading pl-5">日志管理</h2>
       <div class="flex items-center space-x-3 mr-5">
-        <LogsServiceStatusBadge />
         <button
           :disabled="isLoading"
           class="flex items-center space-x-1 bg-white/80 backdrop-blur-md border border-gray-200 text-gray-600 hover:text-[#00b4b6] hover:border-[#00b4b6] px-3 py-1.5 rounded-[8px] text-sm font-medium transition-colors"
