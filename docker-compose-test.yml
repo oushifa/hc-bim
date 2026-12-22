@@ -13,7 +13,7 @@ services:
     restart: 'no'
 
   # Docker compose run via Tilt just waits for the test to be be deployed.
-  # It does not wait for it to actually run to completion before exiting.
+  # It does not wait for it to actually run to completion before exiting.111
   # This service ensures docker compose waits for the test to finish before exiting.
   confirm_test_finished:
     image: busybox
